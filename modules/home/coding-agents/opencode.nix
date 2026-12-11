@@ -3,6 +3,8 @@
 let
   mcpServers = import ./mcp-servers.nix;
   mcpStdioServers = import ./mcp-stdio-servers.nix;
+  otel = import ./otel.nix;
+  mkOtelPlugin = import ./mk-otel-plugin.nix;
 
   opencode = pkgs.writeShellScriptBin "opencode" ''
     exec ${pkgs.nodejs}/bin/npx -y @opencode/cli@2 "$@"
@@ -17,6 +19,10 @@ in
     ".config/opencode/commands/.gitkeep".text = "";
     ".config/opencode/modes/.gitkeep".text = "";
     ".config/opencode/plugins/.gitkeep".text = "";
+    ".config/opencode/plugins/otel.js".text = mkOtelPlugin {
+      inherit (otel) endpoint hostName;
+      serviceName = "opencode";
+    };
     ".config/opencode/skills/.gitkeep".text = "";
     ".config/opencode/themes/.gitkeep".text = "";
     ".config/opencode/tools/.gitkeep".text = "";
