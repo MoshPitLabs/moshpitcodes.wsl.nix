@@ -3,6 +3,11 @@
 let
   mcpServers = import ./mcp-servers.nix;
   mcpStdioServers = import ./mcp-stdio-servers.nix;
+  otel = import ./otel.nix;
+
+  otelHookCmd =
+    event:
+    "${pkgs.python3}/bin/python3 ${./otel-hook.py} --service antigravity --event ${event} --endpoint ${otel.endpoint} --host ${otel.hostName}";
 
   # T3 Code pins the Antigravity ACP runtime at 1.4.1 (ANTIGRAVITY_RELEASE_VERSION).
   # 1.4.2-1.4.4 write skills/system/run-workflow/SKILL.md into every session
@@ -25,5 +30,44 @@ in
         serverUrl = server.url;
       }) mcpServers
       // lib.mapAttrs (_: server: { inherit (server) command args; }) mcpStdioServers;
+  };
+
+  # OpenTelemetry lifecycle hooks -> infra-01 (see otel.nix).
+  home.file.".gemini/config/hooks.json".text = builtins.toJSON {
+    homelab-otel = {
+      SessionStart = [
+        {
+          type = "command";
+          command = otelHookCmd "SessionStart";
+          timeout = 5;
+        }
+      ];
+      PreInvocation = [
+        {
+          type = "command";
+          command = otelHookCmd "PreInvocation";
+          timeout = 5;
+        }
+      ];
+      PostToolUse = [
+        {
+          matcher = "*";
+          hooks = [
+            {
+              type = "command";
+              command = otelHookCmd "PostToolUse";
+              timeout = 5;
+            }
+          ];
+        }
+      ];
+      Stop = [
+        {
+          type = "command";
+          command = otelHookCmd "Stop";
+          timeout = 5;
+        }
+      ];
+    };
   };
 }
