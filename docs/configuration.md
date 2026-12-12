@@ -6,7 +6,7 @@ configuration and how to customize it.
 ## Layout
 
 ```
-flake.nix            # entry point: inputs, customsecrets loader, wsl host
+flake.nix            # inputs, host settings and WSL system
 hosts/wsl/           # single WSL host (hostname + stateVersion + optional NAS modules)
 modules/core/        # system-level: nix, wsl, system (locale/tz), user, docker,
                      # nas-mount/samba, and a minimal root bootstrap package set
@@ -15,7 +15,7 @@ modules/home/        # Home Manager: shell, zsh, editor, agents, theme, and ALL
 overlays/            # local package overlays (terraform, cpplint,
                      # switch-to-configuration)
 justfile             # repo tasks: rebuild / test / build / update / fmt / lint / check
-secrets.nix.example  # secret template (copy to secrets.nix)
+secrets/wsl.yaml     # encrypted SOPS data
 ```
 
 ## Package ownership
@@ -67,9 +67,8 @@ SSH key auto-load). `direnv` and `zoxide` live here too.
 
 Notable aliases (repo-aware for this WSL repo):
 
-- `cdnix` - `cd ~/Code/MoshPitCodes/moshpitcodes.wsl.nix`
-- `ns` / `rebuild` - rebuild this flake with `--impure` (must run from the
-  repo root; a missing `secrets.nix` fails evaluation)
+- `cdnix` - `cd ~/Code/MoshPitLabs/moshpitcodes.wsl.nix`
+- `ns` changes to the checkout and rebuilds. `rebuild` uses the current directory.
 - `winhome` - `cd /mnt/c/Users`
 
 The repo `justfile` provides the same operations outside zsh:
@@ -89,19 +88,14 @@ update together.
 
 ## Secrets
 
-See [SECRETS.md](../SECRETS.md). Secrets are file-based (`secrets.nix`),
-loaded impurely, so rebuilds use `--impure`. API keys are optional; agents read
-them from the environment at runtime (Doppler aliases) when not baked in.
+See [SECRETS.md](../SECRETS.md) for age key recovery and editing credentials.
 
 ## Coding agents (`modules/home/coding-agents/`)
 
 Claude Code, Codex, Kilo, Kiro, OpenCode, Pi, Antigravity, agent-browser (Playwright), and
 T3 Code (a web GUI over the CLI agents — `t3`, no key of its own).
-Most install themselves on first activation via native/npm installers so they
-can self-update. API keys (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`,
-`OPENROUTER_API_KEY`) are injected once in `coding-agents/default.nix` from
-`customsecrets.apiKeys.*` (optional) — or loaded from Doppler at runtime via
-the `*-doppler` aliases. Removing an agent is a one-line deletion in the
+Shells and the T3 service load nonempty API keys from `/run/secrets/apiKeys`.
+Existing environment overrides take precedence. Remove an agent from the
 `imports` list of `coding-agents/default.nix`.
 
 ### MCP servers
@@ -181,36 +175,22 @@ The UGREEN NAS is mounted lazily at `/mnt/ugreen-nas` via CIFS, ported from the
 upstream `moshpitcodes.nix` desktop/laptop hosts. The mount uses
 `noauto` + `x-systemd.automount` + `_netdev` + `nofail`, so it only mounts on
 first access and never blocks WSL boot when the network or NAS is unavailable.
-Credentials are written to `/root/.secrets/samba-credentials` at activation
-from `customsecrets.samba` (the script runs only when the `samba` block exists).
-Avahi/mDNS from upstream is omitted: WSL NAT makes mDNS unreliable and the
-share is addressed by IP (`customsecrets.nas.host`).
+sops-nix renders the root-only credentials file at
+`/run/secrets/rendered/samba-credentials`. Set the host and share in
+`hosts/wsl/settings.json` and edit the encrypted Samba fields with `just secrets`.
 
-Configure in `secrets.nix`:
-
-```nix
-nas = { host = "192.168.178.144"; share = "personal_folder"; };
-samba = { username = "nas-user"; password = "nas-password"; domain = "WORKGROUP"; };
-```
-
-Without a `nas` block the mount is not declared at all; without a `samba`
-block the credential file is not written. Both modules are safe no-ops until
-the secrets exist.
-
-## NAS-dependent modules (inert by default)
+## NAS-dependent modules
 
 - `modules/home/gpg.nix` - copies a backed-up `.gnupg` directory on activation.
-  Active only when `customsecrets.gpgDir` is set.
+  Active only when `hostSettings.gpgDir` is set.
 - `modules/home/backup-repos.nix` - daily `~/Code` rsync to a NAS path
   with a systemd user service + timer. Active only when
-  `customsecrets.backup.nasBackupPath` is non-empty. The `rsync --delete` run is
+  `hostSettings.backup.nasBackupPath` is non-empty. The `rsync --delete` run is
   guarded by a safety marker: create
   `touch <nasBackupPath>/.moshpit-backup-target` once on the NAS, otherwise the
   backup aborts (non-destructively) until the marker exists.
 
-Without a `nas` block in `secrets.nix` the NAS mount is not declared, and
-without `gpgDir` / `backup.nasBackupPath` both modules above stay disabled.
-A missing `secrets.nix` fails evaluation entirely (see SECRETS.md).
+Keep the restore and backup settings consistent with the NAS mount in `hosts/wsl/settings.json`.
 
 ## Overlays
 

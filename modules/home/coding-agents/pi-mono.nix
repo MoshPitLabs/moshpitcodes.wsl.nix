@@ -152,15 +152,4 @@ in
       '';
     };
   };
-
-  # Shell aliases
-  programs.zsh.shellAliases = {
-    pi-setup = ''
-      echo "Setting up pi with Doppler..."
-      export ANTHROPIC_API_KEY=$(doppler secrets get ANTHROPIC_API_KEY --plain)
-      export OPENAI_API_KEY=$(doppler secrets get OPENAI_API_KEY --plain)
-      echo "API keys loaded from Doppler"
-    '';
-    pi-doppler = "doppler run -- pi";
-  };
 }

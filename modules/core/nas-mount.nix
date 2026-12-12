@@ -2,14 +2,19 @@
 # The `noauto` + `x-systemd.automount` + `_netdev` + `nofail` options make
 # this safe under WSL: it mounts lazily on first access and never blocks boot
 # when the network/NAS is unavailable.
-# Inert unless customsecrets defines a `nas` block (host + share).
-{ lib, customsecrets, ... }:
+# Inert unless hostSettings defines a `nas` block (host + share).
 {
-  fileSystems."/mnt/ugreen-nas" = lib.mkIf (customsecrets ? nas) {
-    device = "//${customsecrets.nas.host}/${customsecrets.nas.share}";
+  config,
+  lib,
+  hostSettings,
+  ...
+}:
+{
+  fileSystems."/mnt/ugreen-nas" = lib.mkIf (hostSettings ? nas) {
+    device = "//${hostSettings.nas.host}/${hostSettings.nas.share}";
     fsType = "cifs";
     options = [
-      "credentials=/root/.secrets/samba-credentials"
+      "credentials=${config.sops.templates."samba-credentials".path}"
       "sec=ntlmssp"
       "uid=1000"
       "gid=100"

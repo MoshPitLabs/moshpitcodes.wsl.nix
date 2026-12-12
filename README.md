@@ -64,7 +64,7 @@ NixOS configuration for WSL2 on Windows 11. This follows the same broad shape as
 - [./overlays/](overlays) Nixpkgs overlays (`terraform`, `cpplint`, `switch-to-configuration`)
 - [./docs/](docs) Project documentation
 - [./justfile](justfile) Repo tasks (`just rebuild` / `test` / `build` / `update` / `fmt` / `lint` / `check`)
-- [./secrets.nix.example](secrets.nix.example) Local secrets template
+- [SECRETS.md](SECRETS.md) SOPS setup, editing and recovery
 
 > [!TIP]
 > If you open this `README.md` file in [VSCode][VSCode] or [VSCodium][VSCodium], you can `Ctrl + LMB` the links above.
@@ -83,7 +83,7 @@ NixOS configuration for WSL2 on Windows 11. This follows the same broad shape as
 | **Git UI**                  | [lazygit][lazygit]                                                                  |
 | **File Manager**            | [yazi][yazi]                                                                        |
 | **System Resource Monitor** | [btop][btop]                                                                        |
-| **Secrets**                 | Local `secrets.nix` + [Doppler][Doppler]                                            |
+| **Secrets** | sops-nix with age |
 | **Password Manager**        | [1Password CLI][1Password]                                                          |
 | **Network Storage**         | Samba/CIFS mount to a NAS (lazy automount)                                          |
 | **DevOps Tools**            | kubectl, terraform, ansible, helm, k9s, Docker Compose                              |
@@ -95,9 +95,9 @@ NixOS configuration for WSL2 on Windows 11. This follows the same broad shape as
 ```mermaid
 flowchart TD
     flake["flake.nix"]
-    inputs["<b>inputs</b><br/>nixpkgs (unstable) · home-manager<br/>nixos-wsl · nvf · yazi-plugins"]
+    inputs["<b>inputs</b><br/>nixpkgs (unstable) · home-manager · sops-nix<br/>nixos-wsl · nvf · yazi-plugins"]
     wsl["<b>outputs</b><br/>nixosConfigurations.wsl"]
-    args["<b>specialArgs</b><br/>customsecrets · inputs · host · username"]
+    args["<b>specialArgs</b><br/>hostSettings · inputs · host · username"]
     core["<b>modules/core</b><br/>nix · wsl · system · user<br/>docker · samba · nas-mount · packages"]
     home["<b>modules/home</b><br/>git · zsh · tmux · gpg · ssh · fzf<br/>nvim · bat · btop · lazygit · yazi<br/>theme · dev · packages · language-servers<br/>backup-repos"]
     agents["<b>coding-agents/</b><br/>claude-code · codex · opencode<br/>kiro-code · kilo-code · pi-mono<br/>agent-browser · t3code"]
@@ -116,25 +116,9 @@ Cross-cutting module args (set once, consumed everywhere):
   btop, fzf, lazygit, and nvim; swapping the theme is a one-file change.
 - `lspLanguages` (`modules/home/language-servers.nix`) — language enablement
   flags shared between the LSP tool packages and the nvf editor modules.
-- API keys are injected once in `modules/home/coding-agents/default.nix`, not
-  per agent.
-
-```mermaid
-flowchart TD
-    secrets["secrets.nix<br/>(git-ignored)"]
-    loader["flake.nix<br/>import + validate<br/>(hard fail if missing)"]
-    cs["customsecrets<br/>(specialArgs)"]
-    core["<b>modules/core</b><br/>samba credentials<br/>NAS host/share"]
-    home["<b>modules/home</b><br/>git identity · API keys<br/>SSH/GPG/gh restore from NAS<br/>backup destination"]
-    doppler["Doppler CLI<br/>(*-doppler / *-setup aliases)"]
-    env["agent environment<br/>at runtime"]
-
-    secrets --> loader
-    loader --> cs
-    cs --> core
-    cs --> home
-    doppler -. "runtime API keys<br/>(alternative to secrets.nix)" .-> env
-```
+- Host settings come from `hosts/wsl/settings.json`. The sops-nix module
+  decrypts credentials at activation. Shells and T3 read optional API keys
+  from user-owned files under `/run/secrets`.
 
 <br/>
 
@@ -171,7 +155,7 @@ See the [Installation Guide](docs/installation.md) for detailed instructions.
 
 ```bash
 nix-shell -p git
-git clone https://github.com/MoshPitCodes/moshpitcodes.wsl.nix
+git clone https://github.com/MoshPitLabs/moshpitcodes.wsl.nix
 cd moshpitcodes.wsl.nix
 ```
 
@@ -182,24 +166,15 @@ cd moshpitcodes.wsl.nix
 > [!TIP]
 > To ensure you understand what you're executing, it's advisable to review the code base or at minimum consult the documentation thoroughly before applying the configuration.
 
-### Create Your Secrets File
-
-```bash
-cp secrets.nix.example secrets.nix
-$EDITOR secrets.nix
-```
-
-See the [Secrets Guide](SECRETS.md) for detailed instructions on configuring credentials and API keys.
+Follow the [Secrets Guide](SECRETS.md) to restore the private age key before activation. Builds and CI only need the encrypted file.
 
 ### Apply Configuration
 
 ```bash
-sudo nixos-rebuild switch --flake .#wsl --impure
+sudo nixos-rebuild switch --flake .#wsl
 # or, with the bundled justfile:
 just rebuild
 ```
-
-`--impure` is required because `secrets.nix` is loaded through an impure path and is intentionally git-ignored. Run from the repo root — a missing `secrets.nix` fails evaluation with instructions rather than building a fallback system.
 
 <br/>
 
@@ -222,7 +197,7 @@ Development Tools
 </summary>
 
 - **Nix Dev Environment**: Reproducible shell via `nix develop`
-- **AI Coding Agents**: Claude Code, Codex, OpenCode, Kiro, Kilo Code, and Pi, each wired to `customsecrets.apiKeys`, plus T3 Code (a web GUI over them)
+- **AI Coding Agents**: Claude Code, Codex, OpenCode, Kiro, Kilo Code and Pi with optional runtime credentials, plus T3 Code
 - **Shared MCP Servers**: declared once in `coding-agents/mcp-servers.nix` and rendered into Claude Code, Codex, OpenCode, Kilo, Kiro, Pi, and Antigravity; auth stays interactive (OAuth), see [docs/configuration.md](docs/configuration.md#mcp-servers)
 - **Full DevOps Stack**: kubectl, terraform, ansible, Docker Compose, and more
 
@@ -233,7 +208,7 @@ Development Tools
 Secrets &amp; Backups
 </summary>
 
-- **File-Based Secrets**: `secrets.nix` (git-ignored) validated and threaded through `specialArgs` as `customsecrets`
+- **Encrypted secrets**: sops-nix renders credentials in memory during activation.
 - **NAS-Backed Restore**: SSH and GPG keys, and `gh` config, restored from a NAS backup on first activation
 - **Automated Backups**: daily `backup-repos` user service rsyncs `~/Code` to a NAS, gated by a safety marker file
 
@@ -244,7 +219,7 @@ Secrets &amp; Backups
 System Management
 </summary>
 
-- **Declarative Rebuilds**: standard NixOS rebuild workflow (`just rebuild`) with optional Doppler integration
+- **Declarative Rebuilds**: `just rebuild` uses pure flake evaluation.
 - **Lazy NAS Mount**: Samba/CIFS share mounted on-demand via `noauto` + `x-systemd.automount`, so it never blocks WSL boot; fully inert without a `nas` secrets block
 - **Modular Operations**: host-specific and shared behavior split across reusable `modules/core` (minimal system layer) and `modules/home` (all user tooling)
 - **Shared Theme Palette**: one Everforest palette (`modules/home/theme.nix`) drives btop, fzf, lazygit, and nvim
@@ -301,7 +276,6 @@ Other resources and links:
 [lazygit]: https://github.com/jesseduffield/lazygit
 [yazi]: https://github.com/sxyazi/yazi
 [btop]: https://github.com/aristocratos/btop
-[Doppler]: https://www.doppler.com/
 [1Password]: https://1password.com/
 [VSCodium]: https://vscodium.com/
 [VSCode]: https://code.visualstudio.com/

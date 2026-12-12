@@ -31,43 +31,22 @@ configuration.
 From inside the running NixOS-WSL instance:
 
 ```bash
-nix-shell -p git --run "git clone https://github.com/MoshPitCodes/moshpitcodes.wsl.nix ~/Code/MoshPitCodes/moshpitcodes.wsl.nix"
-cd ~/Code/MoshPitCodes/moshpitcodes.wsl.nix
+nix-shell -p git --run "git clone https://github.com/MoshPitLabs/moshpitcodes.wsl.nix ~/Code/MoshPitLabs/moshpitcodes.wsl.nix"
+cd ~/Code/MoshPitLabs/moshpitcodes.wsl.nix
 ```
 
 ## 3. Configure Secrets
 
-Copy the secrets template and fill in your values:
-
-```bash
-cp secrets.nix.example secrets.nix
-```
-
-Edit `secrets.nix` to configure at minimum:
-
-- **username** - Your system user
-- **git** - Name, email, and optional signing key
-
-Optional (leave empty/absent to keep the matching modules inert):
-
-- **apiKeys** - `anthropic`, `openai`, `openrouter` for AI coding agents
-- **nas** / **samba** - host, share, and credentials for the lazy CIFS NAS mount
-- **sshKeys** / **gpgDir** / **ghConfigDir** - NAS backup paths for first-boot key/credential restore
-- **backup.nasBackupPath** - destination for the daily `~/Code` backup
-
-See [SECRETS.md](../SECRETS.md) for the full schema and runtime/Doppler usage.
-
-> `secrets.nix` is git-ignored and should **never** be committed.
+Review `hosts/wsl/settings.json` for the username, NAS and backup paths.
+Restore the age key using [the secrets guide](../SECRETS.md) before activation.
+The private key must be accessible independently of the NAS.
 
 ## 4. Apply the Configuration
 
-Rebuild with the `wsl` host **from the repo root**. `--impure` is required
-because `secrets.nix` is loaded through impure path resolution in `flake.nix`;
-if `secrets.nix` is missing, evaluation fails with instructions (there is no
-silent fallback):
+Run from the repository root.
 
 ```bash
-sudo nixos-rebuild switch --flake .#wsl --impure
+sudo nixos-rebuild switch --flake .#wsl
 # or, once available:
 just rebuild      # via the repo justfile
 rebuild           # zsh alias

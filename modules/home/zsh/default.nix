@@ -124,14 +124,12 @@
         ll = "eza --icons -a --group-directories-first -1 --long --no-user";
         tree = "eza --icons --tree --group-directories-first";
 
-        # NixOS management. `ns` cd's into the flake first: secrets.nix is
-        # resolved impurely via $PWD (see flake.nix), so rebuilding from
-        # anywhere else fails evaluation with a "secrets.nix not found" error.
-        cdnix = "cd ~/Code/MoshPitCodes/moshpitcodes.wsl.nix";
-        ns = "cd ~/Code/MoshPitCodes/moshpitcodes.wsl.nix && sudo nixos-rebuild switch --flake .#wsl --impure";
-        nrs = "sudo nixos-rebuild switch --flake .#wsl --impure";
-        nrt = "sudo nixos-rebuild test --flake .#wsl --impure";
-        rebuild = "sudo nixos-rebuild switch --flake .#wsl --impure";
+        # NixOS management.
+        cdnix = "cd ~/Code/MoshPitLabs/moshpitcodes.wsl.nix";
+        ns = "cd ~/Code/MoshPitLabs/moshpitcodes.wsl.nix && sudo nixos-rebuild switch --flake .#wsl";
+        nrs = "sudo nixos-rebuild switch --flake .#wsl";
+        nrt = "sudo nixos-rebuild test --flake .#wsl";
+        rebuild = "sudo nixos-rebuild switch --flake .#wsl";
         update = "nix flake update";
         winhome = "cd /mnt/c/Users";
         nd = "nix develop";
@@ -139,7 +137,7 @@
         nfu = "nix flake update";
 
         # Backup aliases are owned by modules/home/backup-repos.nix and only
-        # exist when customsecrets.backup.nasBackupPath is set (see that module).
+        # exist when hostSettings.backup.nasBackupPath is set (see that module).
       };
 
       initContent = ''

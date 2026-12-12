@@ -34,8 +34,4 @@ in
       };
     };
   };
-
-  programs.zsh.shellAliases = {
-    kilo-doppler = "doppler run -- kilo";
-  };
 }

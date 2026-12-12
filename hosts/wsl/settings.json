@@ -1,0 +1,23 @@
+{
+  "backup": {
+    "nasBackupPath": "/mnt/ugreen-nas/Coding/Repositories"
+  },
+  "ghConfigDir": "/mnt/ugreen-nas/Coding/SecretsBackup2025/.config/gh",
+  "git": {
+    "userName": "MoshPitCodes"
+  },
+  "gpgDir": "/mnt/ugreen-nas/Coding/SecretsBackup2025/.gnupg",
+  "nas": {
+    "host": "192.168.178.144",
+    "share": "personal_folder"
+  },
+  "sshKeys": {
+    "keys": [
+      "id_ed25519_github",
+      "id_ed25519_proxmox",
+      "id_ed25519_proxmox_terraform"
+    ],
+    "sourceDir": "/mnt/ugreen-nas/Coding/SecretsBackup2025/.ssh"
+  },
+  "username": "moshpitcodes"
+}
