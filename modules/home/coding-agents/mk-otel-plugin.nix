@@ -1,5 +1,9 @@
 # Shared OpenCode / Kilo Code OTLP/JSON plugin generator (see otel.nix).
-{ endpoint, hostName, serviceName }:
+{
+  endpoint,
+  hostName,
+  serviceName,
+}:
 ''
   // Managed by Home Manager (coding-agents) — do not edit.
   // Emits content-free OTLP/JSON operational events from ${serviceName}
