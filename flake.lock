@@ -133,43 +133,7 @@
         "nixos-wsl": "nixos-wsl",
         "nixpkgs": "nixpkgs",
         "nvf": "nvf",
-        "sidecar": "sidecar",
-        "td": "td",
         "yazi-plugins": "yazi-plugins"
-      }
-    },
-    "sidecar": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1788387533,
-        "narHash": "sha256-2NiBCFqln2yrFJjJ6iw6j/B7+GV4vtY2tig5O/VJl+g=",
-        "owner": "marcus",
-        "repo": "sidecar",
-        "rev": "eb55006545005f03c88602e538b3137a5f3b465f",
-        "type": "github"
-      },
-      "original": {
-        "owner": "marcus",
-        "ref": "v1.13.0",
-        "repo": "sidecar",
-        "type": "github"
-      }
-    },
-    "td": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1787850900,
-        "narHash": "sha256-Qausm1RXJAqS1+KHAzP8o+vBxdttUwfEjMAdunmCKvo=",
-        "owner": "marcus",
-        "repo": "td",
-        "rev": "ef78e0ada8c4eb22bcad3913a557bdd3cc312318",
-        "type": "github"
-      },
-      "original": {
-        "owner": "marcus",
-        "ref": "v0.65.0",
-        "repo": "td",
-        "type": "github"
       }
     },
     "yazi-plugins": {

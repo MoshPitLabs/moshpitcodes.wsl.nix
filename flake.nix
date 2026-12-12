@@ -23,16 +23,6 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    sidecar = {
-      url = "github:marcus/sidecar/v1.13.0";
-      flake = false;
-    };
-
-    td = {
-      url = "github:marcus/td/v0.65.0";
-      flake = false;
-    };
-
     nvf = {
       url = "github:notashelf/nvf";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -90,7 +80,7 @@
               sudo nixos-rebuild switch --flake .#wsl --impure
           '';
 
-      overlays = import ./overlays { inherit inputs; };
+      overlays = import ./overlays;
     in
     {
       nixosConfigurations.wsl =
