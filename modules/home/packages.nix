@@ -21,7 +21,6 @@
       openssl
       programmer-calculator
       streamlink
-      td
       treefmt
       toipe
       ttyper
@@ -68,9 +67,6 @@
       nix-diff
       comma
       herdr
-
-      # Custom CLI overlays (see overlays/).
-      sidecar
     ]
     ++ lib.optionals (pkgs ? ffsend) [ ffsend ]
     ++ lib.optionals (pkgs ? proton-vpn-cli) [ proton-vpn-cli ]

@@ -12,7 +12,7 @@ modules/core/        # system-level: nix, wsl, system (locale/tz), user, docker,
                      # nas-mount/samba, and a minimal root bootstrap package set
 modules/home/        # Home Manager: shell, zsh, editor, agents, theme, and ALL
                      # user-facing packages (dev.nix, packages.nix, language-servers.nix)
-overlays/            # local package overlays (sidecar, td, terraform, cpplint,
+overlays/            # local package overlays (terraform, cpplint,
                      # switch-to-configuration)
 justfile             # repo tasks: rebuild / test / build / update / fmt / lint / check
 secrets.nix.example  # secret template (copy to secrets.nix)
@@ -216,9 +216,6 @@ A missing `secrets.nix` fails evaluation entirely (see SECRETS.md).
 
 `overlays/default.nix` aggregates local package overlays:
 
-- `sidecar`, `td` — Go CLIs built from pinned flake inputs (bumping means
-  updating the input tag in `flake.nix` *and* the overlay's `version` +
-  `vendorHash`)
 - `terraform` — pins an official binary release ahead of nixpkgs; delete once
   nixpkgs catches up
 - `cpplint` — skips a broken upstream test suite
