@@ -19,55 +19,59 @@ let
       pkgs.antigravity-acp;
 in
 {
-  home.packages = [
-    pkgs.antigravity-cli
-    antigravityAcp
-  ];
+  home = {
+    packages = [
+      pkgs.antigravity-cli
+      antigravityAcp
+    ];
 
-  home.file.".gemini/config/mcp_config.json".text = builtins.toJSON {
-    mcpServers =
-      lib.mapAttrs (_: server: {
-        serverUrl = server.url;
-      }) mcpServers
-      // lib.mapAttrs (_: server: { inherit (server) command args; }) mcpStdioServers;
-  };
+    file = {
+      ".gemini/config/mcp_config.json".text = builtins.toJSON {
+        mcpServers =
+          lib.mapAttrs (_: server: {
+            serverUrl = server.url;
+          }) mcpServers
+          // lib.mapAttrs (_: server: { inherit (server) command args; }) mcpStdioServers;
+      };
 
-  # OpenTelemetry lifecycle hooks -> infra-01 (see otel.nix).
-  home.file.".gemini/config/hooks.json".text = builtins.toJSON {
-    homelab-otel = {
-      SessionStart = [
-        {
-          type = "command";
-          command = otelHookCmd "SessionStart";
-          timeout = 5;
-        }
-      ];
-      PreInvocation = [
-        {
-          type = "command";
-          command = otelHookCmd "PreInvocation";
-          timeout = 5;
-        }
-      ];
-      PostToolUse = [
-        {
-          matcher = "*";
-          hooks = [
+      # OpenTelemetry lifecycle hooks -> infra-01 (see otel.nix).
+      ".gemini/config/hooks.json".text = builtins.toJSON {
+        homelab-otel = {
+          SessionStart = [
             {
               type = "command";
-              command = otelHookCmd "PostToolUse";
+              command = otelHookCmd "SessionStart";
               timeout = 5;
             }
           ];
-        }
-      ];
-      Stop = [
-        {
-          type = "command";
-          command = otelHookCmd "Stop";
-          timeout = 5;
-        }
-      ];
+          PreInvocation = [
+            {
+              type = "command";
+              command = otelHookCmd "PreInvocation";
+              timeout = 5;
+            }
+          ];
+          PostToolUse = [
+            {
+              matcher = "*";
+              hooks = [
+                {
+                  type = "command";
+                  command = otelHookCmd "PostToolUse";
+                  timeout = 5;
+                }
+              ];
+            }
+          ];
+          Stop = [
+            {
+              type = "command";
+              command = otelHookCmd "Stop";
+              timeout = 5;
+            }
+          ];
+        };
+      };
     };
   };
 }
