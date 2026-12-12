@@ -105,9 +105,4 @@ in
       fi
     '';
   };
-
-  # Shell aliases
-  programs.zsh.shellAliases = {
-    kiro-doppler = "doppler run -- kiro";
-  };
 }

@@ -2,12 +2,12 @@
 {
   pkgs,
   lib,
-  customsecrets,
+  hostSettings,
   host,
   ...
 }:
 let
-  backupPath = customsecrets.backup.nasBackupPath or "";
+  backupPath = hostSettings.backup.nasBackupPath or "";
   hasBackupPath = backupPath != "";
 in
 {
@@ -58,6 +58,7 @@ in
         ${pkgs.rsync}/bin/rsync -rltv --delete \
           --no-perms --no-owner --no-group \
           --chmod=D755,F644 \
+          --exclude='secrets.nix' \
           --exclude='node_modules/' \
           --exclude='target/' \
           --exclude='.direnv/' \

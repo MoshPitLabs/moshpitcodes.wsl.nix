@@ -6,7 +6,6 @@
     cilium-cli
     devenv
     docker-compose
-    doppler
     gcc
     gh
     go

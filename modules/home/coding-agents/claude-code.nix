@@ -121,13 +121,4 @@ in
       CLAUDE_CODE_DISABLE_TELEMETRY = "1";
     };
   };
-
-  programs.zsh.shellAliases = {
-    claude-setup = ''
-      echo "Setting up Claude Code with Doppler..."
-      export ANTHROPIC_API_KEY=$(doppler secrets get ANTHROPIC_API_KEY --plain)
-      echo "Anthropic API key loaded from Doppler"
-    '';
-    claude-doppler = "doppler run -- claude";
-  };
 }

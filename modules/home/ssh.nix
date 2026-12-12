@@ -1,10 +1,10 @@
 {
-  customsecrets,
+  hostSettings,
   lib,
   ...
 }:
 let
-  sshKeys = customsecrets.sshKeys or { };
+  sshKeys = hostSettings.sshKeys or { };
 in
 {
   programs.ssh = {

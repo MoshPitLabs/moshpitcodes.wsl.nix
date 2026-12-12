@@ -13,7 +13,7 @@ nix develop .#default
 
 **Features:**
 - Nix toolchain (`nil`, `nixfmt`)
-- Version control (`git`, `just`)
+- Version control and maintenance (`git`, `just`, `sops`, `age`)
 - The formatter `nixfmt` (matches `formatter` in `flake.nix` and
   `treefmt.toml`)
 
@@ -54,24 +54,23 @@ The repo root ships a `justfile` with the common operations:
 
 ```bash
 just              # list recipes
-just rebuild      # nixos-rebuild switch --flake .#wsl --impure
+just rebuild      # nixos-rebuild switch --flake .#wsl
 just test         # activate without a boot entry
 just build        # build the closure without activating (result symlink)
 just update       # nix flake update
 just fmt          # format all Nix files
 just lint         # statix check + deadnix
-just check        # nix flake check --impure
+just check        # nix flake check
 ```
 
 ## Common commands
 
-`--impure` is required whenever the NixOS configuration is evaluated, because
-`secrets.nix` is git-ignored and resolved via `$PWD` (run from the repo root):
+Builds and checks use pure evaluation and require no private key.
 
 ```bash
-nix flake check --impure --show-trace   # validate the flake
+nix flake check --show-trace   # validate the flake
 nix flake update                        # update flake inputs
-nix build .#nixosConfigurations.wsl.config.system.build.toplevel --impure --show-trace
+nix build .#nixosConfigurations.wsl.config.system.build.toplevel --show-trace
 nix develop --command echo ok           # smoke-test the dev shell
 ```
 

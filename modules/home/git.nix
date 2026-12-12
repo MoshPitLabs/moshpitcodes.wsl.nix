@@ -1,13 +1,13 @@
 {
-  customsecrets,
+  hostSettings,
   lib,
   pkgs,
   ...
 }:
 let
-  gitSecrets = customsecrets.git or { };
-  signingKey = gitSecrets.signingKey or "";
-  ghConfigDir = customsecrets.ghConfigDir or "";
+  gitSettings = hostSettings.git or { };
+  signingKey = gitSettings.signingKey or "";
+  ghConfigDir = hostSettings.ghConfigDir or "";
 in
 {
   programs.git = {
@@ -19,11 +19,9 @@ in
       signByDefault = true;
     };
 
+    includes = [ { path = "/run/secrets/rendered/git-identity"; } ];
     settings = {
-      user = {
-        name = gitSecrets.userName or "MoshPitCodes";
-        email = gitSecrets.userEmail or "moshpitcodes@example.com";
-      };
+      user.name = gitSettings.userName or "MoshPitCodes";
       init.defaultBranch = "main";
       pull.rebase = true;
       push.autoSetupRemote = true;

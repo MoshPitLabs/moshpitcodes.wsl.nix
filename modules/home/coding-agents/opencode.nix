@@ -51,14 +51,4 @@ in
         }) mcpStdioServers;
     };
   };
-
-  programs.zsh.shellAliases = {
-    opencode-setup = ''
-      echo "Setting up OpenCode with Doppler..."
-      export ANTHROPIC_API_KEY=$(doppler secrets get ANTHROPIC_API_KEY --plain)
-      export OPENROUTER_API_KEY=$(doppler secrets get OPENROUTER_API_KEY --plain)
-      echo "API keys loaded from Doppler"
-    '';
-    opencode-doppler = "doppler run -- opencode";
-  };
 }

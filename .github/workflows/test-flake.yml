@@ -34,12 +34,6 @@ jobs:
         authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
         skipPush: true
 
-    - name: Create secrets.nix for CI
-      run: |
-        echo "📝 Creating secrets.nix for CI environment..."
-        cp secrets.nix.example secrets.nix
-        echo "✅ Secrets file created"
-
     - name: Check flake syntax
       run: |
         echo "🔍 Checking flake syntax..."
@@ -68,9 +62,7 @@ jobs:
     - name: Run flake check
       run: |
         echo "🧪 Running flake check..."
-        # --impure: secrets.nix is untracked, so it is resolved via $PWD at
-        # evaluation time (see flake.nix).
-        nix flake check --impure --show-trace
+        nix flake check --show-trace
         echo "✅ Flake check passed"
 
     - name: Test development shell

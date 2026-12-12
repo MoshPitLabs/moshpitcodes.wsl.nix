@@ -45,16 +45,8 @@ jobs:
         authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
         skipPush: true
 
-    - name: Create secrets.nix for CI
-      run: |
-        echo "📝 Creating secrets.nix for CI environment..."
-        cp secrets.nix.example secrets.nix
-        echo "✅ Secrets file created"
-
     - name: Build wsl system configuration
       run: |
         echo "🔨 Building wsl system configuration..."
-        # --impure: secrets.nix is untracked, so it is resolved via $PWD at
-        # evaluation time (see flake.nix).
-        nix build .#nixosConfigurations.wsl.config.system.build.toplevel --impure --show-trace
+        nix build .#nixosConfigurations.wsl.config.system.build.toplevel --show-trace
         echo "✅ wsl system configuration builds successfully"

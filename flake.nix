@@ -13,6 +13,11 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
+    sops-nix = {
+      url = "github:Mic92/sops-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -49,37 +54,7 @@
       ];
       forEachSystem = nixpkgs.lib.genAttrs supportedSystems;
 
-      validateSecrets =
-        secrets:
-        assert builtins.isAttrs secrets || throw "secrets.nix must return an attribute set";
-        assert (secrets.username or null) != null || throw "secrets.nix must define 'username'";
-        secrets;
-
-      flakeRoot = builtins.getEnv "FLAKE_ROOT";
-      pwdPath = builtins.getEnv "PWD";
-      secretsPath =
-        let
-          basePath = if flakeRoot != "" then flakeRoot else pwdPath;
-        in
-        if basePath != "" then /. + basePath + "/secrets.nix" else null;
-
-      customsecrets =
-        if secretsPath != null && builtins.pathExists secretsPath then
-          validateSecrets (import secretsPath)
-        else if builtins.pathExists ./secrets.nix then
-          validateSecrets (import ./secrets.nix)
-        else
-          throw ''
-            secrets.nix not found.
-
-            Copy secrets.nix.example to secrets.nix, fill in your values, and
-            rebuild from the repo root with --impure (secrets.nix is git-ignored,
-            so it is resolved via $PWD / $FLAKE_ROOT at evaluation time):
-
-              cp secrets.nix.example secrets.nix
-              sudo nixos-rebuild switch --flake .#wsl --impure
-          '';
-
+      hostSettings = builtins.fromJSON (builtins.readFile ./hosts/wsl/settings.json);
       overlays = import ./overlays;
     in
     {
@@ -92,14 +67,15 @@
               self
               inputs
               host
-              customsecrets
+              hostSettings
               ;
-            inherit (customsecrets) username;
+            inherit (hostSettings) username;
           };
         in
         nixpkgs.lib.nixosSystem {
           inherit system specialArgs;
           modules = [
+            inputs.sops-nix.nixosModules.sops
             nixos-wsl.nixosModules.default
             ./hosts/${host}
             home-manager.nixosModules.home-manager
@@ -110,11 +86,15 @@
                 useGlobalPkgs = true;
                 useUserPackages = true;
                 extraSpecialArgs = specialArgs;
-                users.${customsecrets.username} = import ./modules/home;
+                users.${hostSettings.username} = import ./modules/home;
               };
             }
           ];
         };
+
+      packages = forEachSystem (system: {
+        inherit (nixpkgs.legacyPackages.${system}) sops;
+      });
 
       devShells = forEachSystem (
         system:
@@ -125,6 +105,8 @@
           default = pkgs.mkShell {
             name = "moshpitcodes-wsl-nix";
             packages = with pkgs; [
+              age
+              sops
               git
               just
               nil

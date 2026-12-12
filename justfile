@@ -1,21 +1,19 @@
 # Repo tasks. Run `just` to list them.
-# Rebuilds use --impure because secrets.nix is git-ignored and resolved via
-# $PWD at evaluation time (see flake.nix) — run these from the repo root.
 
 default:
     @just --list
 
 # Switch to the new configuration
 rebuild:
-    sudo nixos-rebuild switch --flake .#wsl --impure
+    sudo nixos-rebuild switch --flake .#wsl
 
 # Build and activate, but don't add a boot entry
 test:
-    sudo nixos-rebuild test --flake .#wsl --impure
+    sudo nixos-rebuild test --flake .#wsl
 
 # Build without activating (result symlink)
 build:
-    nix build .#nixosConfigurations.wsl.config.system.build.toplevel --impure
+    nix build .#nixosConfigurations.wsl.config.system.build.toplevel
 
 # Update all flake inputs
 update:
@@ -32,4 +30,8 @@ lint:
 
 # Evaluate all flake outputs
 check:
-    nix flake check --impure
+    nix flake check
+
+# Edit the encrypted WSL secrets as your own user
+secrets:
+    SOPS_AGE_KEY_CMD='sudo cat /var/lib/sops-nix/key.txt' nix run .#sops -- edit secrets/wsl.yaml || test "$?" -eq 200

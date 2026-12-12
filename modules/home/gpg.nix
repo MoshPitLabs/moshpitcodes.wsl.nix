@@ -2,7 +2,7 @@
 {
   pkgs,
   lib,
-  customsecrets,
+  hostSettings,
   ...
 }:
 {
@@ -12,11 +12,11 @@
   # trust changes made after the initial restore are not clobbered and the
   # agent is not killed on every switch. To force a re-restore, remove
   # ~/.gnupg/pubring.kbx (or pubring.gpg) before rebuilding.
-  home.activation.copyGPGKeys = lib.mkIf (customsecrets ? gpgDir) (
+  home.activation.copyGPGKeys = lib.mkIf (hostSettings ? gpgDir) (
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      if [ -d "${customsecrets.gpgDir}" ]; then
+      if [ -d "${hostSettings.gpgDir}" ]; then
         if [ -e "$HOME/.gnupg/pubring.kbx" ] || [ -e "$HOME/.gnupg/pubring.gpg" ]; then
-          echo "GPG keyring already present, skipping restore from ${customsecrets.gpgDir}"
+          echo "GPG keyring already present, skipping restore from ${hostSettings.gpgDir}"
         else
           # Stop all GnuPG daemons to prevent races while replacing keyring data.
           ${pkgs.gnupg}/bin/gpgconf --kill all 2>/dev/null || true
@@ -25,7 +25,7 @@
           install -d -m 0700 "$HOME/.gnupg"
 
           # Copy keys (--no-preserve=mode for CIFS mount compatibility)
-          cp -rf --no-preserve=mode "${customsecrets.gpgDir}"/* "$HOME/.gnupg/" 2>/dev/null || true
+          cp -rf --no-preserve=mode "${hostSettings.gpgDir}"/* "$HOME/.gnupg/" 2>/dev/null || true
 
           # Remove copied runtime lock/socket files from backups.
           # These are host/session specific and can break GPG key lookups.

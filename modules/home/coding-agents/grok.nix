@@ -27,8 +27,4 @@ let
 in
 {
   home.packages = [ grok ];
-
-  programs.zsh.shellAliases = {
-    grok-doppler = "doppler run -- grok";
-  };
 }

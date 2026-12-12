@@ -1,102 +1,57 @@
-# Secret Management Guide
+# WSL secrets
 
-This WSL flake uses **file-based secrets** via a local `secrets.nix` file (the `customsecrets` mechanism in `flake.nix`). It does **not** use environment variables or a `lib/secrets.nix` helper.
+The flake reads public host settings from [settings.json](hosts/wsl/settings.json).
+Credentials live in [secrets/wsl.yaml](secrets/wsl.yaml), encrypted for the age
+recipient in [.sops.yaml](.sops.yaml). Builds and CI need only the ciphertext.
+Activation needs the matching private key.
 
-## Quick Setup
+## Recovery
 
-1. **Copy the template:**
-   ```bash
-   cp secrets.nix.example secrets.nix
-   ```
+Back up `/var/lib/sops-nix/key.txt` in a secure location outside WSL before
+unregistering or reinstalling the distro. Keep a copy that can be retrieved
+without mounting the NAS. Never put the private key in the checkout.
 
-2. **Edit `secrets.nix`** with your real values (see the schema below).
-
-3. **Rebuild.** Because `secrets.nix` is loaded through an impure path
-   resolution (`FLAKE_ROOT` / `PWD`), rebuilds use `--impure` and must run
-   from the repo root:
-   ```bash
-   sudo nixos-rebuild switch --flake .#wsl --impure
-   # or equivalently:
-   just rebuild      # from the repo root
-   rebuild           # zsh alias
-   ```
-
-> `secrets.nix` is git-ignored and must **never** be committed. CI copies
-> `secrets.nix.example` to `secrets.nix` so the flake still evaluates in CI.
-
-## Schema
-
-```nix
-{
-  username = "moshpitcodes";
-
-  git = {
-    userName  = "MoshPitCodes";
-    userEmail = "you@example.com";
-    signingKey = "";          # SSH/GPG key id; empty disables commit signing
-  };
-
-  apiKeys = {
-    anthropic  = "";           # Claude Code, Kiro, OpenCode (Anthropic models)
-    openai     = "";           # Codex, Pi
-    openrouter = "";           # OpenCode (OpenRouter models)
-  };
-
-  # NAS mount (modules/core/nas-mount.nix - lazy CIFS mount at /mnt/ugreen-nas)
-  nas = {
-    host  = "192.168.178.144";  # NAS IP (mDNS not used under WSL)
-    share = "personal_folder";   # SMB/CIFS share name
-  };
-
-  # Samba credentials (modules/core/samba.nix - written to
-  # /root/.secrets/samba-credentials at activation; skipped if block absent)
-  samba = {
-    username = "nas-user";
-    password = "nas-password";
-    domain   = "WORKGROUP";
-  };
-
-  # Optional NAS-dependent (leave commented/empty to keep modules inert):
-  # sshKeys = { sourceDir = "/mnt/ugreen-nas/.../.ssh"; keys = [ "id_ed25519_github" ]; };
-  # gpgDir = "/mnt/ugreen-nas/Coding/SecretsBackup2025/.gnupg";
-  # ghConfigDir = "/mnt/ugreen-nas/Coding/SecretsBackup2025/.config/gh";
-  # backup.nasBackupPath = "/mnt/ugreen-nas/Coding/Repositories";
-}
-```
-
-## What each key feeds
-
-| Key | Consumed by | Behaviour when empty/absent |
-|-----|-------------|------------------------------|
-| `username` | `flake.nix`, core/home user wiring | Required — evaluation fails without it |
-| `git.userName` / `git.userEmail` | `modules/home/git.nix` | Falls back to `MoshPitCodes` / `moshpitcodes@example.com` |
-| `git.signingKey` | `modules/home/git.nix` (`signing` block) | `signByDefault` disabled via `lib.mkIf (signingKey != "")` |
-| `apiKeys.*` | `modules/home/coding-agents/default.nix` | `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` / `OPENROUTER_API_KEY` not injected; load at runtime instead |
-| `nas.host` / `nas.share` | `modules/core/nas-mount.nix` | Mount not declared at all (`lib.mkIf (customsecrets ? nas)`) |
-| `samba.*` | `modules/core/samba.nix` | Credential file `/root/.secrets/samba-credentials` is not written (`lib.mkIf (customsecrets ? samba)`); `cifs-utils` + mountpoint still installed |
-| `sshKeys.sourceDir` / `sshKeys.keys` | `modules/home/ssh.nix` | Key-restore activation script skipped entirely |
-| `gpgDir` | `modules/home/gpg.nix` | Activation script skipped entirely (`lib.mkIf (customsecrets ? gpgDir)`) |
-| `ghConfigDir` | `modules/home/git.nix` | `gh` credentials not restored on first bootstrap |
-| `backup.nasBackupPath` | `modules/home/backup-repos.nix` | Service + timer + aliases all disabled (`lib.mkIf hasBackupPath`). When set, the destructive `rsync --delete` also requires a one-time safety marker: `touch <nasBackupPath>/.moshpit-backup-target` on the NAS, otherwise backups skip until the marker exists. |
-
-## Runtime keys with Doppler
-
-API keys are intentionally optional in `secrets.nix`. For interactive use,
-load them at runtime from Doppler instead of baking them into the system
-closure. Each agent ships a `*-doppler` / `*-setup` zsh alias (defined in
-`modules/home/coding-agents/`), e.g.:
+On a replacement machine, restore the original key before the first switch.
+For a fresh clone, run these commands from the repository root with the
+backup path adjusted to your secure source.
 
 ```bash
-claude-setup        # exports ANTHROPIC_API_KEY from Doppler
-claude-doppler      # doppler run -- claude
-opencode-doppler    # doppler run -- opencode
-kiro-doppler        # doppler run -- kiro
-pi-doppler          # doppler run -- pi
+sudo install -d -m 0700 /var/lib/sops-nix
+sudo install -o root -g root -m 0600 /path/to/backup/key.txt /var/lib/sops-nix/key.txt
+nix develop
+SOPS_AGE_KEY_CMD='sudo cat /var/lib/sops-nix/key.txt' sops decrypt secrets/wsl.yaml >/dev/null
+just rebuild
 ```
 
-## Missing secrets.nix
+Generating a new key cannot recover existing ciphertext. A separate installation
+with a new recipient needs its own encrypted file and matching creation rule.
 
-If `secrets.nix` is missing entirely, evaluation **fails** with an error
-explaining how to create it (there is deliberately no silent fallback — it
-used to quietly build a generic `nixos` user). CI satisfies this by copying
-`secrets.nix.example` to `secrets.nix` and evaluating with `--impure`.
+## Editing
+
+Run `just secrets` from the checkout. It uses the flake’s pinned SOPS even
+before activation. The editor runs as your user. SOPS
+uses sudo to read the root-owned age key. Save, review the encrypted diff,
+and run `just rebuild`. Open a fresh shell and restart T3 when convenient
+to pick up changed keys. Restarting T3 disconnects active clients.
+
+Keep these YAML fields, including empty strings for unused API keys.
+
+| Field | Consumer |
+| --- | --- |
+| `samba.username`, `samba.password`, `samba.domain` | Root-only CIFS credential template |
+| `gitEmail` | User-owned Git config include |
+| `apiKeys.anthropic` | `ANTHROPIC_API_KEY` |
+| `apiKeys.openai` | `OPENAI_API_KEY` |
+| `apiKeys.openrouter` | `OPENROUTER_API_KEY` |
+
+Use single-line credentials and a plain Git email address. Shells and T3
+preserve existing nonempty environment variables. Empty keys leave native
+agent authentication available. SSH, GPG and GitHub CLI restoration still
+use the NAS paths in the host settings.
+
+## Migration from the local file
+
+The old ignored `secrets.nix` is no longer read. Retain it only until the
+new deployment and key backup have been verified. Earlier Nix generations,
+the old Samba credential file under `/root/.secrets` and earlier backups
+can retain plaintext. Rotate previously embedded credentials after migration.
