@@ -9,6 +9,7 @@
   ...
 }:
 let
+  mkMutableJson = import ./mkMutableJson.nix { inherit pkgs lib; };
   mcpServers = import ./mcp-servers.nix;
   otel = import ./otel.nix;
 
@@ -18,14 +19,14 @@ let
 in
 {
   home = {
-    file = {
-      ".kiro/settings/mcp.json".text = builtins.toJSON {
-        mcpServers = lib.mapAttrs (_: server: {
-          inherit (server) url;
-          disabled = false;
-        }) mcpServers;
-      };
+    activation.mergeKiroSettings = mkMutableJson ".kiro/settings/mcp.json" {
+      mcpServers = lib.mapAttrs (_: server: {
+        inherit (server) url;
+        disabled = false;
+      }) mcpServers;
+    };
 
+    file = {
       # OpenTelemetry lifecycle hooks -> infra-01 (see otel.nix).
       ".kiro/hooks/otel.json".text = builtins.toJSON {
         version = "v1";

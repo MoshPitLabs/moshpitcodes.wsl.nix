@@ -1,6 +1,7 @@
 # ANTHROPIC_API_KEY / OPENROUTER_API_KEY are injected by coding-agents/default.nix.
 { pkgs, lib, ... }:
 let
+  mkMutableJson = import ./mkMutableJson.nix { inherit pkgs lib; };
   mcpServers = import ./mcp-servers.nix;
   mcpStdioServers = import ./mcp-stdio-servers.nix;
   otel = import ./otel.nix;
@@ -11,23 +12,10 @@ let
   '';
 in
 {
-  home.packages = [ opencode ];
+  home = {
+    packages = [ opencode ];
 
-  home.file = {
-    ".config/opencode/.gitkeep".text = "";
-    ".config/opencode/agents/.gitkeep".text = "";
-    ".config/opencode/commands/.gitkeep".text = "";
-    ".config/opencode/modes/.gitkeep".text = "";
-    ".config/opencode/plugins/.gitkeep".text = "";
-    ".config/opencode/plugins/otel.js".text = mkOtelPlugin {
-      inherit (otel) endpoint hostName;
-      serviceName = "opencode";
-    };
-    ".config/opencode/skills/.gitkeep".text = "";
-    ".config/opencode/themes/.gitkeep".text = "";
-    ".config/opencode/tools/.gitkeep".text = "";
-
-    ".config/opencode/opencode.json".text = builtins.toJSON {
+    activation.mergeOpenCodeSettings = mkMutableJson ".config/opencode/opencode.json" {
       "$schema" = "https://opencode.ai/config.json";
       model = "openrouter/openai/gpt-5.2";
       update = "disable";
@@ -49,6 +37,21 @@ in
           command = [ server.command ] ++ server.args;
           disabled = false;
         }) mcpStdioServers;
+    };
+
+    file = {
+      ".config/opencode/.gitkeep".text = "";
+      ".config/opencode/agents/.gitkeep".text = "";
+      ".config/opencode/commands/.gitkeep".text = "";
+      ".config/opencode/modes/.gitkeep".text = "";
+      ".config/opencode/plugins/.gitkeep".text = "";
+      ".config/opencode/plugins/otel.js".text = mkOtelPlugin {
+        inherit (otel) endpoint hostName;
+        serviceName = "opencode";
+      };
+      ".config/opencode/skills/.gitkeep".text = "";
+      ".config/opencode/themes/.gitkeep".text = "";
+      ".config/opencode/tools/.gitkeep".text = "";
     };
   };
 }

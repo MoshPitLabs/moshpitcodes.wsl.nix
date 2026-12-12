@@ -5,6 +5,7 @@
 # provided by coding-agents/default.nix.
 { pkgs, lib, ... }:
 let
+  mkMutableJson = import ./mkMutableJson.nix { inherit pkgs lib; };
   mcpServers = import ./mcp-servers.nix;
   mcpStdioServers = import ./mcp-stdio-servers.nix;
   otel = import ./otel.nix;
@@ -22,15 +23,16 @@ in
       PI_SKIP_VERSION_CHECK = "1";
     };
 
-    # Pi config directory structure
+    # Current Pi has built-in Streamable HTTP and OAuth support.
+    activation.mergePiSettings = mkMutableJson ".pi/agent/mcp.json" {
+      # A `command` implies stdio; `command` is a single executable, `args` its arguments.
+      mcpServers =
+        mcpServers // lib.mapAttrs (_: server: { inherit (server) command args; }) mcpStdioServers;
+    };
+
     file = {
       ".pi/agent/.gitkeep".text = "";
-      # Current Pi has built-in Streamable HTTP and OAuth support.
-      ".pi/agent/mcp.json".text = builtins.toJSON {
-        # A `command` implies stdio; `command` is a single executable, `args` its arguments.
-        mcpServers =
-          mcpServers // lib.mapAttrs (_: server: { inherit (server) command args; }) mcpStdioServers;
-      };
+
       # OpenTelemetry extension -> infra-01 (see otel.nix).
       ".pi/agent/extensions/otel.ts".text = ''
         // Managed by Home Manager (coding-agents) — do not edit.

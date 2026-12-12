@@ -98,6 +98,20 @@ Shells and the T3 service load nonempty API keys from `/run/secrets/apiKeys`.
 Existing environment overrides take precedence. Remove an agent from the
 `imports` list of `coding-agents/default.nix`.
 
+### Writable agent settings
+
+Home Manager merges Nix defaults into Claude Code's `~/.claude/settings.json`
+and the global JSON files listed below for OpenCode, Kilo, Kiro, Pi and
+Antigravity. Agents can save personal settings and servers between rebuilds.
+Nix wins for declared keys and arrays, except that Kilo keeps additional
+plugins. Kilo's separate `kilo.jsonc` stays untouched.
+
+The first activation records the Nix defaults under
+`$XDG_STATE_HOME/home-manager/agent-defaults` (normally in `~/.local/state`).
+Later activations use that snapshot to remove retired defaults, including
+entire MCP entries for retired servers. Keep personal servers under distinct
+names. Invalid JSON stops activation and leaves the affected file intact.
+
 ### MCP servers
 
 `coding-agents/mcp-servers.nix` is the single source of truth: plain data, not a
