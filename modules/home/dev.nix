@@ -3,6 +3,7 @@
   home.packages = with pkgs; [
     ansible
     bun
+    cf
     cilium-cli
     devenv
     docker-compose
