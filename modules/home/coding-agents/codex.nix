@@ -44,9 +44,78 @@ let
     "-c 'approval_policy=\"on-request\"'"
   ];
 
+  platform =
+    {
+      x86_64-linux = {
+        pkg = "@openai/codex-linux-x64";
+        triple = "x86_64-unknown-linux-musl";
+      };
+      aarch64-linux = {
+        pkg = "@openai/codex-linux-arm64";
+        triple = "aarch64-unknown-linux-musl";
+      };
+    }
+    .${pkgs.stdenv.hostPlatform.system};
+
   # Codex prefers a bwrap on PATH over its bundled copy.
+  #
+  # npx does not lock ~/.npm/_npx/<hash>, and npm silently skips failed
+  # optionalDependencies — so concurrent codex launches (e.g. T3 Code threads)
+  # or an interrupted in-place @latest upgrade can leave @openai/codex cached
+  # without its platform binary package (${platform.pkg}). Serialize the cache
+  # refresh with flock and prune any broken cache entry so it self-heals.
   codex = pkgs.writeShellScriptBin "codex" ''
+    set -euo pipefail
     export PATH=${lib.makeBinPath [ pkgs.bubblewrap ]}:$PATH
+
+    npm_cache="''${npm_config_cache:-''${NPM_CONFIG_CACHE:-$HOME/.npm}}"
+    npx_dir="$npm_cache/_npx"
+    lock_file="$npx_dir/.codex.lock"
+    platform_pkg="${platform.pkg}"
+    target_triple="${platform.triple}"
+
+    ${pkgs.coreutils}/bin/mkdir -p "$npx_dir"
+
+    find_codex_js() {
+      local dir
+      for dir in "$npx_dir"/*; do
+        [ -f "$dir/package.json" ] || continue
+        ${pkgs.gnugrep}/bin/grep -q '"@openai/codex@latest"' "$dir/package.json" 2>/dev/null || continue
+        [ -f "$dir/node_modules/@openai/codex/bin/codex.js" ] || continue
+        if [ -x "$dir/node_modules/$platform_pkg/vendor/$target_triple/bin/codex" ]; then
+          printf '%s\n' "$dir/node_modules/@openai/codex/bin/codex.js"
+          return 0
+        fi
+      done
+      return 1
+    }
+
+    prune_broken_codex_caches() {
+      local dir
+      for dir in "$npx_dir"/*; do
+        [ -d "$dir/node_modules/@openai/codex" ] || continue
+        if [ ! -x "$dir/node_modules/$platform_pkg/vendor/$target_triple/bin/codex" ]; then
+          ${pkgs.coreutils}/bin/rm -rf "$dir"
+        fi
+      done
+    }
+
+    (
+      ${pkgs.util-linux}/bin/flock 9
+      prune_broken_codex_caches
+      if ! ${pkgs.nodejs}/bin/npx -y @openai/codex@latest --version >/dev/null 2>&1; then
+        prune_broken_codex_caches
+        ${pkgs.nodejs}/bin/npx -y @openai/codex@latest --version >/dev/null 2>&1 || true
+      fi
+      if ! find_codex_js >/dev/null; then
+        prune_broken_codex_caches
+        ${pkgs.nodejs}/bin/npx -y @openai/codex@latest --version >/dev/null
+      fi
+    ) 9>"$lock_file"
+
+    if codex_js=$(find_codex_js); then
+      exec ${pkgs.nodejs}/bin/node "$codex_js" ${mcpArgs} ${otelArgs} ${sandboxArgs} "$@"
+    fi
     exec ${pkgs.nodejs}/bin/npx -y @openai/codex@latest ${mcpArgs} ${otelArgs} ${sandboxArgs} "$@"
   '';
 in
