@@ -1,6 +1,7 @@
 # ANTHROPIC_API_KEY is injected by coding-agents/default.nix.
 { pkgs, lib, ... }:
 let
+  mkMutableJson = import ./mkMutableJson.nix { inherit pkgs lib; };
   mcpServers = import ./mcp-servers.nix;
   mcpStdioServers = import ./mcp-stdio-servers.nix;
   otel = import ./otel.nix;
@@ -42,62 +43,56 @@ in
   home = {
     packages = [ claude ];
 
-    # No "model" key here: the file is a read-only nix-store symlink, so pinning
-    # a model would permanently shadow the default chosen interactively via
-    # /model. Deny rules must use the Tool(pattern) form to match anything.
-    file = {
-      ".claude/settings.json" = {
-        force = true;
-        text = builtins.toJSON {
-          permissions = {
-            allow = [
-              "Read"
-              "Write"
-              "Edit"
-              "Bash"
-              "WebFetch"
-              "WebSearch"
-            ];
-            deny = [
-              "Read(**/.env)"
-              "Read(**/.env.*)"
-              "Read(**/secrets.nix)"
-              "Read(**/credentials.json)"
-              "Edit(**/.env)"
-              "Edit(**/secrets.nix)"
-              "Edit(**/credentials.json)"
-            ];
-          };
-          # Bash runs inside bubblewrap and is auto-approved while confined.
-          # allowUnsandboxedCommands keeps the escape hatch for commands that
-          # cannot run confined; using it still goes through a permission prompt.
-          sandbox = {
-            enabled = true;
-            autoAllowBashIfSandboxed = true;
-            allowUnsandboxedCommands = true;
-          };
-          statusLine = {
-            type = "command";
-            command = "${statusline}";
-            padding = 0;
-          };
-          # OpenTelemetry -> infra-01 (see otel.nix). Session and account labels
-          # are off to keep Prometheus cardinality flat; the collector sums the
-          # delta counters. CLAUDE_CODE_DISABLE_TELEMETRY (below) only opts out
-          # of Anthropic's own telemetry and does not affect OTLP export.
-          env = {
-            CLAUDE_CODE_ENABLE_TELEMETRY = "1";
-            OTEL_METRICS_EXPORTER = "otlp";
-            OTEL_LOGS_EXPORTER = "otlp";
-            OTEL_EXPORTER_OTLP_PROTOCOL = "http/protobuf";
-            OTEL_EXPORTER_OTLP_ENDPOINT = otel.endpoint;
-            OTEL_RESOURCE_ATTRIBUTES = "host.name=${otel.hostName}";
-            OTEL_METRICS_INCLUDE_SESSION_ID = "false";
-            OTEL_METRICS_INCLUDE_ACCOUNT_UUID = "false";
-          };
-        };
+    activation.mergeClaudeSettings = mkMutableJson ".claude/settings.json" {
+      permissions = {
+        allow = [
+          "Read"
+          "Write"
+          "Edit"
+          "Bash"
+          "WebFetch"
+          "WebSearch"
+        ];
+        deny = [
+          "Read(**/.env)"
+          "Read(**/.env.*)"
+          "Read(**/secrets.nix)"
+          "Read(**/credentials.json)"
+          "Edit(**/.env)"
+          "Edit(**/secrets.nix)"
+          "Edit(**/credentials.json)"
+        ];
       };
+      # Bash runs inside bubblewrap and is auto-approved while confined.
+      # allowUnsandboxedCommands keeps the escape hatch for commands that
+      # cannot run confined; using it still goes through a permission prompt.
+      sandbox = {
+        enabled = true;
+        autoAllowBashIfSandboxed = true;
+        allowUnsandboxedCommands = true;
+      };
+      statusLine = {
+        type = "command";
+        command = "${statusline}";
+        padding = 0;
+      };
+      # OpenTelemetry -> infra-01 (see otel.nix). Session and account labels
+      # are off to keep Prometheus cardinality flat; the collector sums the
+      # delta counters. CLAUDE_CODE_DISABLE_TELEMETRY (below) only opts out
+      # of Anthropic's own telemetry and does not affect OTLP export.
+      env = {
+        CLAUDE_CODE_ENABLE_TELEMETRY = "1";
+        OTEL_METRICS_EXPORTER = "otlp";
+        OTEL_LOGS_EXPORTER = "otlp";
+        OTEL_EXPORTER_OTLP_PROTOCOL = "http/protobuf";
+        OTEL_EXPORTER_OTLP_ENDPOINT = otel.endpoint;
+        OTEL_RESOURCE_ATTRIBUTES = "host.name=${otel.hostName}";
+        OTEL_METRICS_INCLUDE_SESSION_ID = "false";
+        OTEL_METRICS_INCLUDE_ACCOUNT_UUID = "false";
+      };
+    };
 
+    file = {
       "${pluginDir}/.claude-plugin/plugin.json".text = builtins.toJSON {
         name = "mcp-servers";
         description = "MCP servers declared by the NixOS configuration.";

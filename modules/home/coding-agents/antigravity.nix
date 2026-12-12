@@ -1,6 +1,7 @@
 # Google Antigravity CLI (agy).
 { pkgs, lib, ... }:
 let
+  mkMutableJson = import ./mkMutableJson.nix { inherit pkgs lib; };
   mcpServers = import ./mcp-servers.nix;
   mcpStdioServers = import ./mcp-stdio-servers.nix;
   otel = import ./otel.nix;
@@ -25,15 +26,15 @@ in
       antigravityAcp
     ];
 
-    file = {
-      ".gemini/config/mcp_config.json".text = builtins.toJSON {
-        mcpServers =
-          lib.mapAttrs (_: server: {
-            serverUrl = server.url;
-          }) mcpServers
-          // lib.mapAttrs (_: server: { inherit (server) command args; }) mcpStdioServers;
-      };
+    activation.mergeAntigravitySettings = mkMutableJson ".gemini/config/mcp_config.json" {
+      mcpServers =
+        lib.mapAttrs (_: server: {
+          serverUrl = server.url;
+        }) mcpServers
+        // lib.mapAttrs (_: server: { inherit (server) command args; }) mcpStdioServers;
+    };
 
+    file = {
       # OpenTelemetry lifecycle hooks -> infra-01 (see otel.nix).
       ".gemini/config/hooks.json".text = builtins.toJSON {
         homelab-otel = {
