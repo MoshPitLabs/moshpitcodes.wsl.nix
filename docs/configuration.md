@@ -200,11 +200,53 @@ sops-nix renders the root-only credentials file at
 - `modules/home/backup-repos.nix` - daily `~/Code` rsync to a NAS path
   with a systemd user service + timer. Active only when
   `hostSettings.backup.nasBackupPath` is non-empty. The `rsync --delete` run is
-  guarded by a safety marker: create
-  `touch <nasBackupPath>/.moshpit-backup-target` once on the NAS, otherwise the
-  backup aborts (non-destructively) until the marker exists.
+  guarded by a safety marker. Verify the NAS is mounted and the target is
+  correct before running `touch <nasBackupPath>/.moshpit-backup-target` once.
+
+A missing `~/Code` or marker fails the service with exit 78 and suppresses
+automatic retries. An unavailable NAS path exits with 75. Systemd retries
+that and other operational failures after five minutes, allowing three
+starts per hour including manual starts. The daily timer remains enabled.
+After correcting a problem, use `systemctl --user reset-failed backup-repos.service`
+to clear the start limit if needed, then run `backup-repos-now`.
+
+`backup-repos-status` and the log at `~/.local/state/backup-repos.log` warn
+when no success has been recorded or the last success is at least 48 hours
+old. The log checks freshness at the start of each attempt. The status
+command checks it on demand, even if the timer stopped. Only a successful
+sync updates `~/.local/state/backup-repos.last-success` on the local machine.
 
 Keep the restore and backup settings consistent with the NAS mount in `hosts/wsl/settings.json`.
+
+### Repository recovery
+
+The latest mirror is `<nasBackupPath>/<host>/`. Copy a project into a fresh
+directory before inspecting it. For example, with `root` set to the configured
+NAS path and `host` set to the machine name used by the module, run
+
+```bash
+mkdir "$HOME/recovered-project"
+rsync -rlt "$root/$host/project/" "$HOME/recovered-project/"
+git -C "$HOME/recovered-project" fsck --full
+git -C "$HOME/recovered-project" status
+```
+
+Ordinary repositories include the full `.git` directory, unpushed commits,
+working edits and untracked files. External Git directories and object stores
+outside `~/Code` must be backed up separately. Working-tree exclusions include
+`secrets.nix`, `node_modules/`, `target/`, `.direnv/` and `result`. Git history
+can still contain committed secrets. Restrict NAS access accordingly and allow
+space for Git objects. Checksums require reading both copies on each run.
+
+For a deleted or overwritten file, look under
+`<nasBackupPath>/.backup-repos-history/<host>/<UTC timestamp>/` for its path
+relative to `~/Code`, such as `project/untracked`. Copy the desired version
+into the recovery directory. Each run saves only files displaced from the
+mirror. After a successful sync, the newest 14 run directories remain,
+including empty runs and any partial runs. These are not full snapshots.
+
+Run `bash tests/backup-repos.sh` from the repository root to exercise a restore
+using disposable local directories without activating the service.
 
 ## Overlays
 

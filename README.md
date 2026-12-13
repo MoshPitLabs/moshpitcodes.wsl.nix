@@ -210,7 +210,7 @@ Secrets &amp; Backups
 
 - **Encrypted secrets**: sops-nix renders credentials in memory during activation.
 - **NAS-Backed Restore**: SSH and GPG keys, and `gh` config, restored from a NAS backup on first activation
-- **Automated Backups**: daily `backup-repos` user service rsyncs `~/Code` to a NAS, gated by a safety marker file
+- **Automated Backups**: daily `backup-repos` mirrors `~/Code` and local Git history to a marked NAS, with [recovery for deleted and overwritten files](docs/configuration.md#repository-recovery)
 
 </details>
 
