@@ -4,12 +4,7 @@
 # and renders it into that agent's own config format, so a server is declared
 # once here rather than repeated per agent.
 #
-# Auth: these servers use OAuth 2.1 with dynamic client registration, so no
-# credentials belong in this file. The Nix store is world-readable, and anything
-# interpolated into it is readable by every user on the machine. Each agent needs
-# a one-time interactive login instead (see docs/configuration.md).
-{
-  linear = {
-    url = "https://mcp.linear.app/mcp";
-  };
-}
+# Auth: keep credentials outside this file. The Nix store is world-readable,
+# and anything interpolated into it is readable by every user on the machine.
+# Use interactive OAuth login per agent instead (see docs/configuration.md).
+{ }

@@ -116,11 +116,9 @@ names. Invalid JSON stops activation and leaves the affected file intact.
 
 `coding-agents/mcp-servers.nix` is the single source of truth: plain data, not a
 module. Each agent module imports it and renders it into that agent's own
-format, so a server is declared once and reaches every agent.
-
-The official [Linear MCP server](https://linear.app/docs/mcp) is configured at
-`https://mcp.linear.app/mcp` using Streamable HTTP. Each harness uses its native
-remote transport; no API key or `mcp-remote` bridge is needed.
+format, so a server is declared once and reaches every agent. No shared MCP
+servers are configured by default (`mcp-servers.nix` and `mcp-stdio-servers.nix`
+are both empty).
 
 | Agent | Global configuration surface |
 | --- | --- |
@@ -136,19 +134,19 @@ T3 Code uses the configuration of the underlying CLI agent. `agent-browser` is
 an automation tool, not an MCP client, so it needs no server configuration.
 
 Authentication is deliberately **not** declarative. The Nix store is
-world-readable, so no token belongs in any file here. Each harness requires a
-one-time browser-based OAuth login, with credentials stored outside these
-Home Manager files:
+world-readable, so no token belongs in any file here. When you add a remote
+OAuth server, each harness requires a one-time browser-based login with
+credentials stored outside these Home Manager files:
 
 ```bash
-# After rebuilding, authenticate the harnesses you use:
-codex mcp login linear
-opencode mcp auth linear
-kilo mcp auth linear
-pi mcp login linear
+# After adding a server and rebuilding, authenticate the harnesses you use:
+codex mcp login <name>
+opencode mcp auth <name>
+kilo mcp auth <name>
+pi mcp login <name>
 ```
 
-For Claude Code, open `/mcp` inside a session and authenticate the Linear server
+For Claude Code, open `/mcp` inside a session and authenticate the server
 provided by the `mcp-servers` plugin (plugin server names are namespaced).
 For Kiro, use `/mcp` and its authentication action (`/mcp auth` to retry).
 For Antigravity, use `/mcp` and follow the server's authorization prompt.
@@ -161,27 +159,6 @@ config editing on those files. OAuth login remains interactive and writable.
 If a target file already exists outside Home Manager, merge its custom entries
 into the Nix configuration and move the old file aside before activating;
 these new declarations deliberately do not force-overwrite existing files.
-
-#### Unity MCP (stdio, Windows host)
-
-`coding-agents/mcp-stdio-servers.nix` holds local-process (stdio) servers as
-`{ command, args }` data, rendered by Claude Code, Codex, OpenCode, Kilo, Pi and
-Antigravity. It declares `unity-mcp`, the relay from the Unity Editor package
-`com.unity.ai.assistant` 2.0, launched through WSL interop as
-`/mnt/c/Users/moshpit/.unity/relay/relay_win.exe --mcp`. Nix does not install
-it: the Unity Editor generates the relay, so the entry fails to start until the
-Editor has run once. Change the Windows account name in the data file if it is
-not `moshpit`. No credentials are involved; approve each new client in Unity
-under Project Settings > AI > Unity MCP > Pending Connections.
-
-Unity tools act as the Windows user outside the agent sandboxes, so keep
-per-tool approval on and disable unneeded Unity tools (script editing, command
-execution) in Project Settings > AI > Unity MCP; Codex is configured to always
-prompt, while OpenCode and Kilo do not prompt by default. The tools only work
-while the Unity Editor is open and its MCP bridge shows Running, not just after
-the Editor has generated the relay once. The relay is installed and updated by
-Unity, is not pinned by Nix, and its Authenticode signature is worth checking
-once.
 
 ## NAS mount (`modules/core/nas-mount.nix`, `modules/core/samba.nix`)
 
