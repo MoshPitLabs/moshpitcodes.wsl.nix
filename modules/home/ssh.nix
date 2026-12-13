@@ -13,6 +13,8 @@ in
     settings."github.com" = {
       HostName = "github.com";
       User = "git";
+      # Noninteractive clients may not inherit SSH_AUTH_SOCK. %i is the local UID.
+      IdentityAgent = "/run/user/%i/ssh-agent";
       IdentityFile = "~/.ssh/id_ed25519_github";
       IdentitiesOnly = "yes";
     };
