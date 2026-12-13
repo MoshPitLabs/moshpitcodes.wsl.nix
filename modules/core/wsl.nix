@@ -24,5 +24,6 @@
     };
   };
 
-  services.openssh.enable = true;
+  # Use WSL for local access. The SSH client is installed in packages.nix.
+  services.openssh.enable = false;
 }

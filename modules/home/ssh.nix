@@ -29,21 +29,39 @@ in
 
   home.activation.copySSHKeys = lib.mkIf (sshKeys ? sourceDir && sshKeys ? keys) (
     lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-      if [ -d "${sshKeys.sourceDir}" ]; then
-        install -d -m 0700 "$HOME/.ssh"
+      (
+        set -e
+        sourceDir=${lib.escapeShellArg sshKeys.sourceDir}
+        dest="$HOME/.ssh"
+        if [[ -n "''${DRY_RUN:-}" || ! -d "$sourceDir" || -L "$sourceDir" || -L "$dest" ]]; then
+          exit 0
+        fi
 
+        umask 077
+        install -d -m 0700 -- "$dest"
         for key in ${lib.escapeShellArgs sshKeys.keys}; do
-          if [ -f "${sshKeys.sourceDir}/$key" ]; then
-            cp --no-preserve=mode "${sshKeys.sourceDir}/$key" "$HOME/.ssh/$key"
-            chmod 600 "$HOME/.ssh/$key"
+          # Bootstrap whole pairs only. Even a dangling link reserves the name.
+          if [[ -z "$key" || "$key" == */* ||
+                -e "$dest/$key" || -L "$dest/$key" ||
+                -e "$dest/$key.pub" || -L "$dest/$key.pub" ]]; then
+            continue
+          fi
+          if [[ ! -f "$sourceDir/$key" || -L "$sourceDir/$key" ||
+                ! -f "$sourceDir/$key.pub" || -L "$sourceDir/$key.pub" ]]; then
+            continue
           fi
 
-          if [ -f "${sshKeys.sourceDir}/$key.pub" ]; then
-            cp --no-preserve=mode "${sshKeys.sourceDir}/$key.pub" "$HOME/.ssh/$key.pub"
-            chmod 644 "$HOME/.ssh/$key.pub"
-          fi
+          # Set modes before publishing. ln -T never replaces a concurrent creation.
+          stage=$(mktemp -d "$dest/.bootstrap.XXXXXXXX")
+          trap 'rm -rf -- "$stage"' EXIT
+          install -m 0600 -- "$sourceDir/$key" "$stage/private"
+          install -m 0644 -- "$sourceDir/$key.pub" "$stage/public"
+          ln -T -- "$stage/private" "$dest/$key"
+          ln -T -- "$stage/public" "$dest/$key.pub"
+          rm -rf -- "$stage"
+          trap - EXIT
         done
-      fi
+      )
     ''
   );
 }
