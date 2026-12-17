@@ -43,9 +43,7 @@
       sl
       tty-clock
 
-      (bat-extras.batgrep.overrideAttrs (_oldAttrs: {
-        doCheck = false;
-      }))
+      bat-extras.batgrep
 
       # Password manager CLI only. The GUI package is intentionally excluded.
       _1password-cli

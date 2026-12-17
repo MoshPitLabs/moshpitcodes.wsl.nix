@@ -6,6 +6,8 @@
   ...
 }:
 {
+  home.packages = [ pkgs.gnupg ];
+
   # Restore GPG keys from backup during activation.
   # Runs only on first bootstrap: if a keyring is already present locally,
   # the (potentially destructive) restore is skipped so keys generated or
@@ -29,7 +31,7 @@
 
           # Remove copied runtime lock/socket files from backups.
           # These are host/session specific and can break GPG key lookups.
-          find "$HOME/.gnupg" -type f \( -name "*.lock" -o -name "S.gpg-agent*" -o -name "S.keyboxd" -o -name "S.dirmngr" -o -name ".#lk*" \) -delete 2>/dev/null || true
+          find "$HOME/.gnupg" \( -type f -o -type s \) \( -name "*.lock" -o -name "S.gpg-agent*" -o -name "S.keyboxd" -o -name "S.dirmngr" -o -name ".#lk*" \) -delete 2>/dev/null || true
 
           # Fix permissions
           find "$HOME/.gnupg" -type d -exec chmod 700 {} \;

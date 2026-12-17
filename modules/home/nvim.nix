@@ -47,6 +47,7 @@
         enableExtraDiagnostics = true;
 
         # Language enablement synchronized with language-servers.nix
+        bash.enable = lspLanguages.shell;
         clang.enable = lspLanguages.c-cpp;
         css.enable = lspLanguages.css;
         go.enable = lspLanguages.go;
