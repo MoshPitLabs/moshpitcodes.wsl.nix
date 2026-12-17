@@ -24,8 +24,8 @@
         share = true;
       };
 
-      # Completion initialization and FZF-Tab styles.
-      # compinit itself is run by home-manager's enableCompletion.
+      # /etc/zshrc already runs compinit. Override Home Manager's default
+      # initialization with styles and widgets only.
       completionInit = ''
         # Initialize colors
         autoload -Uz colors
@@ -43,7 +43,7 @@
 
         # Use cache
         zstyle ':completion:*' use-cache on
-        zstyle ':completion:*' cache-path "$XDG_CACHE_HOME/zsh/.zcompcache"
+        zstyle ':completion:*' cache-path "''${XDG_CACHE_HOME:-$HOME/.cache}/zsh/.zcompcache"
 
         # Complete the alias
         zstyle ':completion:*' complete true
@@ -211,9 +211,9 @@
           shift
 
           case "$command" in
-            cd)           fzf --preview 'eza --tree --color=always {} | head -200' "$@" ;;
-            ssh)          fzf --preview 'dig {}'                   "$@" ;;
-            *)            fzf --preview "$show_file_or_dir_preview" "$@" ;;
+            cd)  fzf --preview 'eza --tree --color=always -- {} | head -200' "$@" ;;
+            ssh) fzf --preview 'doggo --query={}' "$@" ;;
+            *)   fzf --preview 'if [ -d {} ]; then eza --tree --color=always -- {} | head -200; elif [ -f {} ]; then bat -n --color=always --line-range :500 -- {}; fi' "$@" ;;
           esac
         }
 
@@ -241,9 +241,14 @@
 
         WORDCHARS='~!#$%^&*(){}[]<>?.+;-'
 
-        ""{back,for}ward-word() WORDCHARS=$MOTION_WORDCHARS zle .$WIDGET
-        zle -N backward-word
-        zle -N forward-word
+        # Stop at punctuation for word motion only. Other widgets, including
+        # Ctrl-W below, keep their own word boundaries.
+        move-by-word() {
+          local WORDCHARS=""
+          zle ".$WIDGET"
+        }
+        zle -N backward-word move-by-word
+        zle -N forward-word move-by-word
 
         # [PageUp] - Up a line of history
         if [[ -n "''${terminfo[kpp]}" ]]; then

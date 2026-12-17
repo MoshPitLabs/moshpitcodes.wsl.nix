@@ -3,7 +3,6 @@
   home.packages = with pkgs; [
     ansible
     bun
-    cf
     cilium-cli
     devenv
     docker-compose
@@ -42,6 +41,7 @@
     tfsec
     typescript
     uv
+    wrangler
     zellij
     zig
   ];

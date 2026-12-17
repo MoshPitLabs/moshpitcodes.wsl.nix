@@ -32,7 +32,7 @@
     theme[selected_fg]="${palette.yellow}"
 
     # Color of inactive/disabled text
-    theme[inactive_fg]="${palette.bg}"
+    theme[inactive_fg]="${palette.grey2}"
 
     # Color of text appearing on top of graphs
     theme[graph_text]="${palette.fg}"
