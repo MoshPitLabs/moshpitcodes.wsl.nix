@@ -8,8 +8,8 @@ configuration and how to customize it.
 ```
 flake.nix            # inputs, host settings and WSL system
 hosts/wsl/           # single WSL host (hostname + stateVersion + optional NAS modules)
-modules/core/        # system-level: nix, wsl, system (locale/tz), user, docker,
-                     # nas-mount/samba, and a minimal root bootstrap package set
+modules/core/        # system-level: nix, wsl, system (locale/tz), user, tailscale,
+                     # docker, nas-mount/samba, and a minimal root bootstrap package set
 modules/home/        # Home Manager: shell, zsh, editor, agents, theme, and ALL
                      # user-facing packages (dev.nix, packages.nix, language-servers.nix)
 overlays/            # local package overlays (terraform, cpplint,
@@ -46,6 +46,19 @@ are used. The upstream `network.nix` (NetworkManager + custom nameservers) is
 Other WSL settings (interop, systemd, `useWindowsDriver`) are configured via the
 `nixos-wsl` flake input's `nixosModules.default`. Tune them in
 `hosts/wsl/default.nix` or `modules/core/wsl.nix`.
+
+## Tailscale & T3 Code HTTPS (`modules/core/tailscale.nix`)
+
+`services.tailscale` runs natively inside WSL with `--operator=<username>` and
+`permitCertUid` set so the user-level T3 Code service can publish itself over
+Tailscale Serve HTTPS (`T3CODE_TAILSCALE_SERVE=true` in `~/.t3/service.env` and
+`--tailscale-serve` on the fallback `t3.service`).
+
+Authentication remains interactive: after the first rebuild, enable **MagicDNS**
+and **HTTPS Certificates** in the Tailscale admin console (`DNS` settings), sign
+in with `sudo tailscale up --operator="$USER"` (or run
+`sudo systemctl start tailscaled-set.service` after `sudo tailscale login`), and
+restart the T3 service (`t3 service restart` / `t3-restart`).
 
 ## System polish (`modules/core/system.nix`)
 

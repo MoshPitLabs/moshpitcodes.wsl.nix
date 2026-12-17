@@ -98,7 +98,7 @@ flowchart TD
     inputs["<b>inputs</b><br/>nixpkgs (unstable) · home-manager · sops-nix<br/>nixos-wsl · nvf · yazi-plugins"]
     wsl["<b>outputs</b><br/>nixosConfigurations.wsl"]
     args["<b>specialArgs</b><br/>hostSettings · inputs · host · username"]
-    core["<b>modules/core</b><br/>nix · wsl · system · user<br/>docker · samba · nas-mount · packages"]
+    core["<b>modules/core</b><br/>nix · wsl · system · user · tailscale<br/>docker · samba · nas-mount · packages"]
     home["<b>modules/home</b><br/>git · zsh · tmux · gpg · ssh · fzf<br/>nvim · bat · btop · lazygit · yazi<br/>theme · dev · packages · language-servers<br/>backup-repos"]
     agents["<b>coding-agents/</b><br/>claude-code · codex · opencode<br/>kiro-code · kilo-code · pi-mono<br/>agent-browser · t3code"]
 
